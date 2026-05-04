@@ -267,7 +267,7 @@ public abstract class NanoHTTPD {
         try {
             safeClose(myServerSocket);
             closeAllConnections();
-            myThread.join();
+            myThread.join(1000);
         } catch (Exception e) {
             e.printStackTrace();
         }

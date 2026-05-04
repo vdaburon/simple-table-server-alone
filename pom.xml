@@ -6,7 +6,7 @@
 
     <groupId>io.github.vdaburon</groupId>
     <artifactId>simple-table-server-alone</artifactId>
-    <version>5.0</version>
+    <version>5.1</version>
     <packaging>jar</packaging>
     <name>Http Simple Table Server Alone</name>
     <description>Http Simple Table Server (STS) Alone a mini http server to manage the dataset (csv files)</description>

@@ -665,11 +665,13 @@ The maven groupId, artifactId and version, this plugin is in the **Maven Central
 ```xml
 <groupId>io.github.vdaburon</groupId>
 <artifactId>simple-table-server-alone</artifactId>
-<version>5.0</version>
+<version>5.1</version>
 ```
 
 ## License
 Licensed under the Apache License, Version 2.0
 
 ## Versions
+Version 5.1 2026-05-04, add timeout when server stop waiting thread stop : myThread.join(1000)
+
 Version 5.0 2026-01-30, first version with same features as JMeter plugins STS V5.0 (https://jmeter-plugins.org/wiki/HttpSimpleTableServer/)

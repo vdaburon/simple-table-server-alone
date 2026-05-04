@@ -56,7 +56,7 @@ public class HttpSimpleTableServer extends NanoHTTPD implements KeyWaiter {
 
     private static final java.util.logging.Logger LOG = java.util.logging.Logger.getLogger( HttpSimpleTableServer.class.getPackage().getName() );
 
-    public static final String STS_VERSION = "5.0";
+    public static final String STS_VERSION = "5.1";
     public static final String ROOT = "/sts/";
     public static final String ROOT2 = "/sts";
     public static final String URI_INITFILE = "INITFILE";
