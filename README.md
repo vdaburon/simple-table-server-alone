@@ -227,7 +227,7 @@ Available optional option:
 - NB_LINES=Number of lines to show : 1 <= Nb lines (Integer) and Nb lines <= 100 000. NB_LINES __maxi = 100 000 for performance reasons__.
 
 Show 3th lines from FILENAME file<br/>
-GET Protocol http&#58;//hostname:port/sts/**SHOW**?FILENAME=logins.csv&NB_LINES=3
+GET Protocol http&#58;//hostname:port/sts/**SHOW**?FILENAME=logins.csv&NB_LINES=3<br/>
 NB_LINES=3
 ```HTML
     <html><title>OK</title>
