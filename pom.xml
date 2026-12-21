@@ -6,7 +6,7 @@
 
     <groupId>io.github.vdaburon</groupId>
     <artifactId>simple-table-server-alone</artifactId>
-    <version>5.1</version>
+    <version>6.0</version>
     <packaging>jar</packaging>
     <name>Http Simple Table Server Alone</name>
     <description>Http Simple Table Server (STS) Alone a mini http server to manage the dataset (csv files)</description>
@@ -143,7 +143,7 @@
                 -->
                 <groupId>org.sonatype.central</groupId>
                 <artifactId>central-publishing-maven-plugin</artifactId>
-                <version>0.10.0</version>
+                <version>0.12.0</version>
                 <extensions>true</extensions>
                 <configuration>
                     <publishingServerId>central_publishing</publishingServerId>

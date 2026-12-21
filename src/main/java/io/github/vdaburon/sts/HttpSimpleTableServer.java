@@ -56,7 +56,7 @@ public class HttpSimpleTableServer extends NanoHTTPD implements KeyWaiter {
 
     private static final java.util.logging.Logger LOG = java.util.logging.Logger.getLogger( HttpSimpleTableServer.class.getPackage().getName() );
 
-    public static final String STS_VERSION = "5.1";
+    public static final String STS_VERSION = "6.0";
     public static final String ROOT = "/sts/";
     public static final String ROOT2 = "/sts";
     public static final String URI_INITFILE = "INITFILE";
@@ -70,7 +70,8 @@ public class HttpSimpleTableServer extends NanoHTTPD implements KeyWaiter {
     public static final String URI_STOP = "STOP";
     public static final String URI_CONFIG = "CONFIG";
     public static final String URI_FIND = "FIND";
-    
+    public static final String URI_SHOW = "SHOW";
+
     public static final String PARM_FILENAME = "FILENAME";
     public static final String PARM_LINE = "LINE";
     public static final String PARM_READ_MODE = "READ_MODE";
@@ -81,6 +82,7 @@ public class HttpSimpleTableServer extends NanoHTTPD implements KeyWaiter {
     public static final String PARM_FIND_MODE= "FIND_MODE";
 
     public static final String PARM_READMULTI_NB_LINES = "NB_LINES";
+    public static final String PARM_SHOW_NB_LINES = "NB_LINES";
     public static final String VAL_FIRST = "FIRST";
     public static final String VAL_LAST = "LAST";
     public static final String VAL_RANDOM = "RANDOM";
@@ -93,6 +95,7 @@ public class HttpSimpleTableServer extends NanoHTTPD implements KeyWaiter {
     public static final String VAL_FIND_REGEX_MATCH = "REGEX_MATCH";
 
     /* Program parameters end with _OPT */
+    public static final int DEFAULT_SHOW_LINES_MAXI = 100_000;
     public static final String K_PORT_OPT = "port";
     public static final String K_DATASET_DIRECTORY_OPT = "datasetDirectory";
     public static final String K_ADD_TIMESTAMP_OPT = "addTimestamp";
@@ -134,6 +137,8 @@ public class HttpSimpleTableServer extends NanoHTTPD implements KeyWaiter {
             If NOT find return title KO and "Error : Not find !"</p>
             <p><b>Return the number of remaining lines of a linked list:</b><br/>
             http://hostname:port/sts/LENGTH?FILENAME=file.txt</p>
+            <p><b>Show lines from a file (linked list):</b><br/>
+            http://hostname:port/sts/SHOW?FILENAME=file.txt&[NB_LINES=500] (NB_LINES maxi = 100 000 for performance reasons)</p>
             <p><b>Add a line into a file:</b> (GET OR POST HTTP protocol)<br/>
             GET : http://hostname:port/sts/ADD?FILENAME=file.txt&LINE=D0001123&[ADD_MODE=[<i>FIRST</i>,<i>LAST</i>]]&[UNIQUE=[<i>FALSE</i>,<i>TRUE</i>]]<br />
             GET Parameters : FILENAME=file.txt&LINE=D0001123&[ADD_MODE=[<i>FIRST</i>,<i>LAST</i>]]&[UNIQUE=[<i>FALSE</i>,<i>TRUE</i>]]<br />
@@ -173,7 +178,7 @@ public class HttpSimpleTableServer extends NanoHTTPD implements KeyWaiter {
 
     // CRLF ou LF ou CR
     public static String lineSeparator = System.lineSeparator();
-
+    static String HTML_NEW_LINE = "<br />";
     Map<String, LinkedList<String>> database = new HashMap<>();
 
     int port = DEFAULT_PORT;
@@ -389,6 +394,9 @@ public class HttpSimpleTableServer extends NanoHTTPD implements KeyWaiter {
         if (uri.equals(ROOT + URI_LENGTH)) {
             msg = length(parms.get(PARM_FILENAME));
         }
+        if (uri.equals(ROOT + URI_SHOW)) {
+            msg = showContentFile(parms.get(PARM_FILENAME), parms.get(PARM_SHOW_NB_LINES));
+        }
         if (uri.equals(ROOT + URI_SAVE)) {
             msg = save(parms.get(PARM_FILENAME), parms.get(PARM_ADD_TIMESTAMP));
         }
@@ -416,7 +424,7 @@ public class HttpSimpleTableServer extends NanoHTTPD implements KeyWaiter {
         }
         String msg = "";
         for (String key : database.keySet()) {
-            msg += key + " = " + database.get(key).size() + "<br />"
+            msg += key + " = " + database.get(key).size() + HTML_NEW_LINE
                     + lineSeparator;
         }
         return "<html><title>OK</title>" + lineSeparator + "<body>"
@@ -564,7 +572,7 @@ public class HttpSimpleTableServer extends NanoHTTPD implements KeyWaiter {
         sb.append(lineSeparator);
         for (int i = 0; i < nbLines; i++) {
             sb.append(tabString[i]);
-            sb.append("<br />");
+            sb.append(HTML_NEW_LINE);
             sb.append(lineSeparator);
         }
 
@@ -745,6 +753,69 @@ public class HttpSimpleTableServer extends NanoHTTPD implements KeyWaiter {
                 + lineSeparator + "</html>";
     }
 
+    private String showContentFile(String filename, String nbLinesMaxiWantsToShow) {
+        if (null == filename) {
+            return "<html><title>KO</title>" + lineSeparator
+                    + "<body>Error : FILENAME parameter was missing !</body>"
+                    + lineSeparator + "</html>";
+        }
+        if (!database.containsKey(filename)) {
+            return "<html><title>KO</title>" + lineSeparator + "<body>Error : "
+                    + filename + " not loaded yet !</body>" + lineSeparator
+                    + "</html>";
+        }
+        if (database.get(filename).isEmpty()) {
+            return "<html><title>OK</title>" + lineSeparator
+                    + "<body></body>" + lineSeparator
+                    + "</html>";
+        }
+        int nbLinesMaxi = DEFAULT_SHOW_LINES_MAXI;
+        if (nbLinesMaxiWantsToShow != null) {
+           try {
+                nbLinesMaxi = Integer.parseInt(nbLinesMaxiWantsToShow);
+                if (nbLinesMaxi > DEFAULT_SHOW_LINES_MAXI) {
+                    nbLinesMaxi = DEFAULT_SHOW_LINES_MAXI;
+                }
+            } catch (NumberFormatException ex) {
+                return "<html><title>KO</title>"
+                        + lineSeparator
+                        + "<body>Error : Can't parse integer parameter NB_LINES : " + nbLinesMaxiWantsToShow + " !</body>"
+                        + lineSeparator + "</html>";
+            }
+        }
+
+        if (nbLinesMaxi <= 0) {
+            return "<html><title>KO</title>"
+                    + lineSeparator
+                    + "<body>Error : Parameter NB_LINES must be greater or equals than 1 : " + nbLinesMaxiWantsToShow + " !</body>"
+                    + lineSeparator + "</html>";
+        }
+
+        StringBuilder sb = new StringBuilder(1000 * 256);
+        sb.append("<html><title>OK</title>" + lineSeparator);
+        sb.append("<body>" + lineSeparator);
+
+        int listeSize = database.get(filename).size();
+        int iNbLinesRead = 0;
+        Object[] tabLines = database.get(filename).toArray();
+        for (int i = 0; i < nbLinesMaxi && i < listeSize; i++) {
+            String readline = (String) tabLines[i];
+            sb.append(readline);
+            sb.append(HTML_NEW_LINE);
+            sb.append(lineSeparator);
+            iNbLinesRead++;
+        }
+
+        if (iNbLinesRead == DEFAULT_SHOW_LINES_MAXI) {
+            sb.append("!!! STOP Maximum number of lines reached = " + DEFAULT_SHOW_LINES_MAXI);
+            sb.append(HTML_NEW_LINE);
+            sb.append(lineSeparator);
+        }
+        sb.append("</body>" + lineSeparator);
+        sb.append("</html>" + lineSeparator);
+        return sb.toString();
+    }
+
     private String save(String filename, String paramAddTimeStamp) {
         if (null == filename) {
             return "<html><title>KO</title>" + lineSeparator
@@ -901,18 +972,18 @@ public class HttpSimpleTableServer extends NanoHTTPD implements KeyWaiter {
         }
 
         StringBuilder sb = new StringBuilder(1024);
-        sb.append(K_PORT_OPT + "=" + getPort() + "<br />" + lineSeparator);
-        sb.append(K_DATASET_DIRECTORY_OPT + "=" + getDataDirectory() + "<br />" + lineSeparator);
-        sb.append(K_DATASET_DIRECTORY_OPT + " (canonical)=" + dataDirectoryCanonical + "<br />" + lineSeparator);
-        sb.append(K_ADD_TIMESTAMP_OPT + "=" + isTimestamp() + "<br />" + lineSeparator);
-        sb.append(K_IS_DEMON_OPT + "=" + isDemon() + "<br />" + lineSeparator);
-        sb.append(K_CHARSET_ENCODING_HTTP_REPONSE_OPT + "=" + getCharsetEncodingHttpResponse() + "<br />" + lineSeparator);
-        sb.append(K_CHARSET_ENCODING_READ_FILE_OPT + "=" + getCharsetEncodingReadFile() + "<br />" + lineSeparator);
-        sb.append(K_CHARSET_ENCODING_WRITE_FILE_OPT + "=" + getCharsetEncodingWriteFile() + "<br />" + lineSeparator);
-        sb.append(K_INIT_FILE_AT_STARTUP_OPT + "=" + getInitFileAtStartup() + "<br />" + lineSeparator);
-        sb.append(K_INIT_FILE_AT_STARTUP_REGEX_OPT + "=" + isInitFileAtStartupRegex() + "<br />" + lineSeparator);
-        sb.append(K_STOP_AND_EXIT_OPT + "=" + isStopExit() + "<br />" + lineSeparator);
-        sb.append("databaseIsEmpty=" + database.isEmpty() + "<br />" + lineSeparator);
+        sb.append(K_PORT_OPT + "=" + getPort() + HTML_NEW_LINE + lineSeparator);
+        sb.append(K_DATASET_DIRECTORY_OPT + "=" + getDataDirectory() + HTML_NEW_LINE + lineSeparator);
+        sb.append(K_DATASET_DIRECTORY_OPT + " (canonical)=" + dataDirectoryCanonical + HTML_NEW_LINE + lineSeparator);
+        sb.append(K_ADD_TIMESTAMP_OPT + "=" + isTimestamp() + HTML_NEW_LINE + lineSeparator);
+        sb.append(K_IS_DEMON_OPT + "=" + isDemon() + HTML_NEW_LINE + lineSeparator);
+        sb.append(K_CHARSET_ENCODING_HTTP_REPONSE_OPT + "=" + getCharsetEncodingHttpResponse() + HTML_NEW_LINE + lineSeparator);
+        sb.append(K_CHARSET_ENCODING_READ_FILE_OPT + "=" + getCharsetEncodingReadFile() + HTML_NEW_LINE + lineSeparator);
+        sb.append(K_CHARSET_ENCODING_WRITE_FILE_OPT + "=" + getCharsetEncodingWriteFile() + HTML_NEW_LINE + lineSeparator);
+        sb.append(K_INIT_FILE_AT_STARTUP_OPT + "=" + getInitFileAtStartup() + HTML_NEW_LINE + lineSeparator);
+        sb.append(K_INIT_FILE_AT_STARTUP_REGEX_OPT + "=" + isInitFileAtStartupRegex() + HTML_NEW_LINE + lineSeparator);
+        sb.append(K_STOP_AND_EXIT_OPT + "=" + isStopExit() + HTML_NEW_LINE + lineSeparator);
+        sb.append("databaseIsEmpty=" + database.isEmpty() + HTML_NEW_LINE + lineSeparator);
         return "<html><title>OK</title>" + lineSeparator + "<body>"
                 + lineSeparator + sb.toString() + "</body></html>";
     }

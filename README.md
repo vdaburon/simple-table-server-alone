@@ -52,6 +52,7 @@ Commands are :
  - INITFILE - load a csv file in a memory list of lines
  - READ - read a line
  - READMULTI - read multi lines
+ - SHOW - show lines from a file
  - FIND - find a line in a list
  - ADD - add a line in a list
  - SAVE - save the list to a file
@@ -198,7 +199,7 @@ NB_LINES=3, KEEP=TRUE, READ_MODE=FIRST, KEEP=TRUE => result
     <body>
     login1;password1<br />
     login2;password2<br />
-    login3;password2<br />
+    login3;password3<br />
     </body>
     </html>
 ```
@@ -215,6 +216,61 @@ If NB_LINES greater than list size
 ```HTML
     <html><title>KO</title>
     <body>Error : Number lines to read greater than file size, 20 greater than 5 !</body>
+    </html>
+```
+### SHOW - Show lines from a file
+GET Protocol http&#58;//hostname:port/sts/**SHOW**?FILENAME=names.csv&NB_LINES={Nb lines to show}
+
+Show the content of a file or a part of NB_LINES of the file. The file content is not changed in the STS.
+
+Available optional option:
+- NB_LINES=Number of lines to show : 1 <= Nb lines (Integer) and Nb lines <= 100 000. NB_LINES __maxi = 100 000 for performance reasons__.
+
+Show 3th lines from FILENAME file<br/>
+GET Protocol http&#58;//hostname:port/sts/**SHOW**?FILENAME=logins.csv&NB_LINES=3
+NB_LINES=3
+```HTML
+    <html><title>OK</title>
+    <body>
+    login1;password1<br />
+    login2;password2<br />
+    login3;password3<br />
+    </body>
+    </html>
+```
+
+Show all lines from FILENAME file with no NB_LINES parameter and list size < SHOW_LINES_MAXI<br/>
+GET Protocol http&#58;//hostname:port/sts/**SHOW**?FILENAME=logins.csv
+```HTML
+    <html><title>OK</title>
+    <body>
+login1;password1<br />
+login2;password2<br />
+login3;password3<br />
+login4;password4<br />
+login5;password5<br />
+    </body>
+    </html>
+```
+
+If NB_LINES greater than list size (but NB_LINES < SHOW_LINES_MAXI) then show all file content, no error and no warning.<br/>
+E.g : NB_LINES=100 but the list size is 30 then show all (30) lines from file content.
+
+If NB_LINES >= 100000 (SHOW_LINES_MAXI == 100000 for performance reasons) <br/>
+E.g: NB_LINES=200000 (greater than SHOW_LINES_MAXI  100000), an information message is add after the 100 000th lines : __!!! STOP Maximum number of lines reached = 100000__<br/>
+
+GET Protocol http&#58;//hostname:port/sts/**SHOW**?FILENAME=logins.csv&NB_LINES=200000
+```HTML
+    <html><title>OK</title>
+    <body>
+    login1;password1<br />
+    login2;password2<br />
+    login3;password2<br />
+...
+    login99999;password99999<br />
+    login100000;password100000<br />
+    !!! STOP Maximum number of lines reached = 100000<br />
+    </body>
     </html>
 ```
 
@@ -665,13 +721,15 @@ The maven groupId, artifactId and version, this plugin is in the **Maven Central
 ```xml
 <groupId>io.github.vdaburon</groupId>
 <artifactId>simple-table-server-alone</artifactId>
-<version>5.1</version>
+<version>6.0</version>
 ```
 
 ## License
 Licensed under the Apache License, Version 2.0
 
 ## Versions
+Version 6.0 2026-12-21, add SHOW command to show NB_LINES or all the content from a file
+
 Version 5.1 2026-05-04, add timeout when server stop waiting thread stop : myThread.join(1000)
 
 Version 5.0 2026-01-30, first version with same features as JMeter plugins STS V5.0 (https://jmeter-plugins.org/wiki/HttpSimpleTableServer/)
